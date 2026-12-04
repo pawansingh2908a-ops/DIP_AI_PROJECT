@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}DIP-AI Project Build Plan{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <!-- Sidebar Navigation -->
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="logo">
+        <span class="logo-icon">🔬</span>
+        <div>
+          <div class="logo-title">DIP-AI</div>
+          <div class="logo-sub">Build Plan</div>
+        </div>
+      </div>
+    </div>
+
+    <ul class="nav-links">
+      <li><a href="/" class="nav-link {% if request.endpoint == 'index' %}active{% endif %}">
+        <span class="nav-icon">📊</span> Dashboard
+      </a></li>
+      <li><a href="/phases" class="nav-link {% if request.endpoint == 'phases' %}active{% endif %}">
+        <span class="nav-icon">🗂️</span> Project Phases
+      </a></li>
+      <li><a href="/tech-stack" class="nav-link {% if request.endpoint == 'tech_stack_page' %}active{% endif %}">
+        <span class="nav-icon">⚙️</span> Tech Stack
+      </a></li>
+      <li><a href="/ai-assistant" class="nav-link {% if request.endpoint == 'ai_assistant' %}active{% endif %}">
+        <span class="nav-icon">🤖</span> AI Assistant
+      </a></li>
+    </ul>
+
+    <div class="sidebar-footer">
+      <div class="gemini-badge">
+        <span>⚡</span> Powered by Gemini API
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <header class="topbar">
+      <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+      <div class="topbar-title">{% block page_title %}DIP-AI Project Build Plan{% endblock %}</div>
+      <div class="topbar-actions">
+        <a href="http://localhost:8501" target="_blank" class="btn btn-streamlit">
+          📈 Streamlit Dashboard
+        </a>
+      </div>
+    </header>
+
+    <div class="content-area">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

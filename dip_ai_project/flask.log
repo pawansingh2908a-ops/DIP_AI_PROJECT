@@ -1,0 +1,7 @@
+============================================================
+  DIP-AI Project Build Plan — Flask Backend
+  Running at: http://0.0.0.0:5000
+  Gemini Model: gemini-3.8-flash-lite-tts
+============================================================
+ * Serving Flask app 'app'
+ * Debug mode: on

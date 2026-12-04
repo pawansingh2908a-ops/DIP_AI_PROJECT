@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Tech Stack — DIP-AI{% endblock %}
+{% block page_title %}⚙️ Technology Stack{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <h2>Technology Stack Overview</h2>
+    <span class="badge badge-blue">{{ tech_stack | length }} Categories</span>
+  </div>
+  <p class="muted-text">All technologies used across the DIP-AI project lifecycle.</p>
+
+  <div class="tech-stack-grid">
+    {% set icons = {'AI/ML': '🧠', 'Backend': '⚙️', 'Frontend': '🖥️', 'DevOps': '🚀', 'APIs': '🔌'} %}
+    {% for category, techs in tech_stack.items() %}
+    <div class="tech-stack-card">
+      <div class="tech-stack-icon">{{ icons.get(category, '🔧') }}</div>
+      <h3 class="tech-stack-category">{{ category }}</h3>
+      <div class="tech-items">
+        {% for tech in techs %}
+        <div class="tech-item">
+          <span class="tech-bullet">▸</span>
+          <span class="tech-name">{{ tech }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      <button class="btn btn-sm btn-ai mt-auto" onclick="learnTech('{{ category }}', '{{ techs | join(', ') }}')">
+        🤖 AI Explanation
+      </button>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2>🤖 Generate Custom Tech Plan</h2>
+    <span class="badge badge-purple">Gemini AI</span>
+  </div>
+  <div class="form-row">
+    <input type="text" id="topicInput" class="input-field" value="Digital Image Processing with Deep Learning" />
+    <input type="text" id="durationInput" class="input-field" placeholder="Duration (e.g. 3 months)" value="3 months" />
+    <button class="btn btn-primary" onclick="generatePlan()">Generate Plan</button>
+  </div>
+  <div id="planResult" class="ai-response hidden"></div>
+</div>
+
+<div id="techModal" class="modal hidden">
+  <div class="modal-backdrop" onclick="closeTechModal()"></div>
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 id="techModalTitle">Technology Details</h3>
+      <button onclick="closeTechModal()" class="close-btn">✕</button>
+    </div>
+    <div id="techModalContent" class="modal-content">
+      <div class="typing-indicator"><span></span><span></span><span></span></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+async function learnTech(category, techs) {
+  const modal = document.getElementById('techModal');
+  const content = document.getElementById('techModalContent');
+  document.getElementById('techModalTitle').textContent = `${category} Technologies`;
+  modal.classList.remove('hidden');
+  content.innerHTML = '<div class="typing-indicator"><span></span><span></span><span></span></div>';
+
+  try {
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: `Briefly explain how ${techs} are used in the ${category} layer of a DIP-AI project. Keep it concise.` })
+    });
+    const data = await res.json();
+    content.innerHTML = data.reply
+      ? `<div class="ai-reply">${data.reply.replace(/\n/g, '<br/>')}</div>`
+      : `<div class="ai-error">Error: ${data.error}</div>`;
+  } catch (e) {
+    content.innerHTML = `<div class="ai-error">Connection error</div>`;
+  }
+}
+
+function closeTechModal() {
+  document.getElementById('techModal').classList.add('hidden');
+}
+
+async function generatePlan() {
+  const topic = document.getElementById('topicInput').value;
+  const duration = document.getElementById('durationInput').value;
+  const resultDiv = document.getElementById('planResult');
+  resultDiv.classList.remove('hidden');
+  resultDiv.innerHTML = '<div class="typing-indicator"><span></span><span></span><span></span></div>';
+
+  try {
+    const res = await fetch('/api/generate-plan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ topic, duration })
+    });
+    const data = await res.json();
+    resultDiv.innerHTML = data.plan
+      ? `<div class="ai-reply"><strong>Generated Plan:</strong><br/><br/>${data.plan.replace(/\n/g, '<br/>')}</div>`
+      : `<div class="ai-error">Error: ${data.error}</div>`;
+  } catch (e) {
+    resultDiv.innerHTML = `<div class="ai-error">Connection error</div>`;
+  }
+}
+</script>
+{% endblock %}

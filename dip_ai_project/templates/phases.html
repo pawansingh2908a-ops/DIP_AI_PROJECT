@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Project Phases — DIP-AI{% endblock %}
+{% block page_title %}🗂️ Project Phases{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <h2>All Project Phases</h2>
+    <span class="badge badge-blue">{{ phases | length }} Phases</span>
+  </div>
+
+  <div class="phases-grid">
+    {% for phase in phases %}
+    <div class="phase-card phase-{{ phase.status }}" id="phase-{{ phase.id }}">
+      <div class="phase-header">
+        <div class="phase-number">Phase {{ phase.id }}</div>
+        <span class="status-badge status-{{ phase.status }}">
+          {% if phase.status == 'completed' %}✅ Completed
+          {% elif phase.status == 'in_progress' %}⚡ In Progress
+          {% else %}⏳ Pending{% endif %}
+        </span>
+      </div>
+
+      <h3 class="phase-title">{{ phase.name }}</h3>
+      <div class="phase-duration">⏱ Duration: {{ phase.duration }}</div>
+
+      <div class="phase-tasks">
+        <div class="tasks-label">Tasks ({{ phase.tasks | length }})</div>
+        <ul class="task-list">
+          {% for task in phase.tasks %}
+          <li class="task-item">
+            <span class="task-check {% if phase.status == 'completed' %}done{% endif %}">
+              {% if phase.status == 'completed' %}✓{% else %}○{% endif %}
+            </span>
+            {{ task }}
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <div class="phase-actions">
+        <button class="btn btn-sm btn-outline" onclick="updateStatus({{ phase.id }}, 'in_progress')">▶ Start</button>
+        <button class="btn btn-sm btn-success" onclick="updateStatus({{ phase.id }}, 'completed')">✓ Complete</button>
+        <button class="btn btn-sm btn-ai" onclick="askAI('Explain Phase {{ phase.id }}: {{ phase.name }} in context of DIP-AI project')">🤖 Ask AI</button>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div id="aiModal" class="modal hidden">
+  <div class="modal-backdrop" onclick="closeModal()"></div>
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>🤖 AI Assistant Response</h3>
+      <button onclick="closeModal()" class="close-btn">✕</button>
+    </div>
+    <div id="modalContent" class="modal-content">
+      <div class="typing-indicator"><span></span><span></span><span></span></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+async function updateStatus(id, status) {
+  try {
+    const res = await fetch(`/api/phases/${id}/status`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status })
+    });
+    if (res.ok) {
+      showToast(`Phase ${id} updated to ${status}!`);
+      setTimeout(() => location.reload(), 1000);
+    }
+  } catch (e) {
+    showToast('Update failed: ' + e.message, 'error');
+  }
+}
+
+async function askAI(prompt) {
+  const modal = document.getElementById('aiModal');
+  const content = document.getElementById('modalContent');
+  modal.classList.remove('hidden');
+  content.innerHTML = '<div class="typing-indicator"><span></span><span></span><span></span></div>';
+
+  try {
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: prompt })
+    });
+    const data = await res.json();
+    content.innerHTML = data.reply
+      ? `<div class="ai-reply">${data.reply.replace(/\n/g, '<br/>')}</div>`
+      : `<div class="ai-error">Error: ${data.error}</div>`;
+  } catch (e) {
+    content.innerHTML = `<div class="ai-error">Connection error</div>`;
+  }
+}
+
+function closeModal() {
+  document.getElementById('aiModal').classList.add('hidden');
+}
+</script>
+{% endblock %}
