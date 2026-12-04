@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — DIP-AI{% endblock %}
+{% block page_title %}📊 Project Dashboard{% endblock %}
+
+{% block content %}
+<!-- Stats Cards -->
+<div class="stats-grid">
+  <div class="stat-card stat-total">
+    <div class="stat-icon">🎯</div>
+    <div class="stat-value">{{ total_phases }}</div>
+    <div class="stat-label">Total Phases</div>
+  </div>
+  <div class="stat-card stat-done">
+    <div class="stat-icon">✅</div>
+    <div class="stat-value">{{ completed }}</div>
+    <div class="stat-label">Completed</div>
+  </div>
+  <div class="stat-card stat-active">
+    <div class="stat-icon">⚡</div>
+    <div class="stat-value">{{ in_progress }}</div>
+    <div class="stat-label">In Progress</div>
+  </div>
+  <div class="stat-card stat-pending">
+    <div class="stat-icon">⏳</div>
+    <div class="stat-value">{{ pending }}</div>
+    <div class="stat-label">Pending</div>
+  </div>
+</div>
+
+<!-- Progress Bar -->
+<div class="card">
+  <div class="card-header">
+    <h2>Overall Progress</h2>
+    <span class="badge badge-blue" id="progress-label">{{ ((completed / total_phases) * 100) | round(1) }}%</span>
+  </div>
+  <div class="progress-container">
+    <div class="progress-bar" style="width: {{ (completed / total_phases * 100) | round(1) }}%"></div>
+  </div>
+  <p class="muted-text">{{ completed }} of {{ total_phases }} phases completed</p>
+</div>
+
+<!-- Phase Timeline -->
+<div class="card">
+  <div class="card-header">
+    <h2>Project Timeline</h2>
+    <a href="/phases" class="btn btn-sm">View All →</a>
+  </div>
+  <div class="timeline">
+    {% for phase in phases %}
+    <div class="timeline-item status-{{ phase.status }}">
+      <div class="timeline-dot"></div>
+      <div class="timeline-content">
+        <div class="timeline-header">
+          <span class="timeline-title">Phase {{ phase.id }}: {{ phase.name }}</span>
+          <span class="status-badge status-{{ phase.status }}">
+            {% if phase.status == 'completed' %}✅ Completed
+            {% elif phase.status == 'in_progress' %}⚡ In Progress
+            {% else %}⏳ Pending{% endif %}
+          </span>
+        </div>
+        <div class="timeline-meta">
+          <span>⏱ {{ phase.duration }}</span>
+          <span>📋 {{ phase.tasks | length }} tasks</span>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Tech Stack Quick View -->
+<div class="card">
+  <div class="card-header">
+    <h2>Technology Stack</h2>
+    <a href="/tech-stack" class="btn btn-sm">View All →</a>
+  </div>
+  <div class="tech-tags-grid">
+    {% for category, techs in tech_stack.items() %}
+    <div class="tech-category">
+      <div class="tech-category-label">{{ category }}</div>
+      <div class="tech-tags">
+        {% for tech in techs %}
+        <span class="tech-tag">{{ tech }}</span>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- AI Quick Chat -->
+<div class="card">
+  <div class="card-header">
+    <h2>🤖 Quick AI Query</h2>
+    <span class="badge badge-purple">Gemini</span>
+  </div>
+  <div class="quick-chat">
+    <input type="text" id="quickInput" class="input-field" placeholder="Ask about DIP-AI project..." />
+    <button class="btn btn-primary" onclick="quickChat()">Ask →</button>
+  </div>
+  <div id="quickResponse" class="ai-response hidden"></div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+async function quickChat() {
+  const input = document.getElementById('quickInput');
+  const responseDiv = document.getElementById('quickResponse');
+  const msg = input.value.trim();
+  if (!msg) return;
+
+  responseDiv.classList.remove('hidden');
+  responseDiv.innerHTML = '<div class="typing-indicator"><span></span><span></span><span></span></div>';
+
+  try {
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: msg })
+    });
+    const data = await res.json();
+    responseDiv.innerHTML = data.reply
+      ? `<div class="ai-reply"><strong>🤖 Gemini:</strong><br/>${data.reply.replace(/\n/g, '<br/>')}</div>`
+      : `<div class="ai-error">Error: ${data.error}</div>`;
+  } catch (e) {
+    responseDiv.innerHTML = `<div class="ai-error">Connection error: ${e.message}</div>`;
+  }
+}
+
+document.getElementById('quickInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') quickChat();
+});
+</script>
+{% endblock %}

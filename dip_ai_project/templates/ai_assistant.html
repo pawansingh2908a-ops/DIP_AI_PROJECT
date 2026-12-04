@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}AI Assistant — DIP-AI{% endblock %}
+{% block page_title %}🤖 AI Assistant{% endblock %}
+
+{% block content %}
+<div class="chat-layout">
+  <!-- Chat Panel -->
+  <div class="card chat-card">
+    <div class="card-header">
+      <div class="chat-title">
+        <span class="ai-avatar">🤖</span>
+        <div>
+          <div class="chat-name">DIP-AI Assistant</div>
+          <div class="chat-model muted-text">{{ model_name }}</div>
+        </div>
+      </div>
+      <button class="btn btn-sm btn-outline" onclick="clearChat()">Clear</button>
+    </div>
+
+    <div class="chat-messages" id="chatMessages">
+      <div class="message bot-message">
+        <div class="message-bubble">
+          👋 Hello! I'm your <strong>DIP-AI Project Assistant</strong> powered by Gemini.<br/><br/>
+          I can help you with:<br/>
+          • 🖼️ Digital Image Processing concepts<br/>
+          • 🧠 AI/ML architecture decisions<br/>
+          • 📋 Project planning & milestones<br/>
+          • ⚙️ Technical implementation guidance<br/><br/>
+          Ask me anything about your project!
+        </div>
+        <div class="message-time">System</div>
+      </div>
+    </div>
+
+    <div class="chat-input-area">
+      <div class="chat-input-row">
+        <textarea id="chatInput" class="chat-textarea" placeholder="Ask about DIP-AI project..." rows="2"
+          onkeydown="handleEnter(event)"></textarea>
+        <button class="btn btn-primary btn-send" onclick="sendMessage()" id="sendBtn">
+          <span>Send ↗</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Suggestions Panel -->
+  <div class="suggestions-panel">
+    <div class="card">
+      <h3 class="suggestions-title">💡 Quick Prompts</h3>
+      <div class="suggestions-list">
+        {% set suggestions = [
+          "What is Digital Image Processing?",
+          "Explain CNNs for image classification",
+          "Best practices for image preprocessing",
+          "How to integrate Gemini API in a DIP project?",
+          "Compare OpenCV vs PIL for image processing",
+          "Create a 3-month DIP-AI roadmap",
+          "What datasets are good for image segmentation?",
+          "Explain transfer learning for DIP tasks",
+        ] %}
+        {% for s in suggestions %}
+        <button class="suggestion-btn" onclick="usePrompt('{{ s }}')">{{ s }}</button>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card mt-card">
+      <h3 class="suggestions-title">📊 Model Info</h3>
+      <div class="model-info">
+        <div class="model-row">
+          <span class="model-label">Model:</span>
+          <span class="model-value">{{ model_name }}</span>
+        </div>
+        <div class="model-row">
+          <span class="model-label">Provider:</span>
+          <span class="model-value">Google Gemini</span>
+        </div>
+        <div class="model-row">
+          <span class="model-label">Context:</span>
+          <span class="model-value">DIP-AI Project</span>
+        </div>
+        <div class="model-row">
+          <span class="model-label">Status:</span>
+          <span class="model-value status-dot">🟢 Online</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+let messageHistory = [];
+
+async function sendMessage() {
+  const input = document.getElementById('chatInput');
+  const msg = input.value.trim();
+  if (!msg) return;
+
+  appendMessage(msg, 'user');
+  input.value = '';
+  messageHistory.push({ role: 'user', text: msg });
+
+  const sendBtn = document.getElementById('sendBtn');
+  sendBtn.disabled = true;
+  sendBtn.textContent = '...';
+
+  appendTyping();
+
+  try {
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: msg })
+    });
+    const data = await res.json();
+    removeTyping();
+    const reply = data.reply || `Error: ${data.error || 'Unknown error'}`;
+    appendMessage(reply, 'bot');
+    messageHistory.push({ role: 'bot', text: reply });
+  } catch (e) {
+    removeTyping();
+    appendMessage('Connection error. Please ensure the Flask server is running.', 'bot-error');
+  }
+
+  sendBtn.disabled = false;
+  sendBtn.textContent = 'Send ↗';
+}
+
+function appendMessage(text, type) {
+  const container = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = `message ${type === 'user' ? 'user-message' : type === 'bot-error' ? 'bot-message error-message' : 'bot-message'}`;
+  const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  div.innerHTML = `
+    <div class="message-bubble">${text.replace(/\n/g, '<br/>')}</div>
+    <div class="message-time">${type === 'user' ? 'You' : '🤖 Gemini'} · ${now}</div>
+  `;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+
+function appendTyping() {
+  const container = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = 'message bot-message typing-message';
+  div.id = 'typingIndicator';
+  div.innerHTML = `<div class="message-bubble"><div class="typing-indicator"><span></span><span></span><span></span></div></div>`;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+
+function removeTyping() {
+  const el = document.getElementById('typingIndicator');
+  if (el) el.remove();
+}
+
+function usePrompt(text) {
+  document.getElementById('chatInput').value = text;
+  sendMessage();
+}
+
+function handleEnter(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function clearChat() {
+  const container = document.getElementById('chatMessages');
+  container.innerHTML = '';
+  messageHistory = [];
+  appendMessage('Chat cleared. How can I help you with the DIP-AI project?', 'bot');
+}
+</script>
+{% endblock %}
